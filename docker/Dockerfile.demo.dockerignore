@@ -1,0 +1,4 @@
+# BuildKit per-Dockerfile ignore file for docker/Dockerfile.demo:
+# the 1.1 GB of bundled IROS 2022 human data is not needed for the ICRA 2021 cheetah baselines.
+.git
+data

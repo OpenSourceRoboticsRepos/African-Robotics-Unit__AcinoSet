@@ -1,0 +1,59 @@
+# AcinoSet (ICRA 2021, "AcinoSet: A 3D Pose Estimation Dataset and Baseline Models for Cheetahs
+# in the Wild") -- headless replication image for the 3D baselines.
+#
+# The repository HEAD (983e436) was reworked for the IROS 2022 follow-up and no longer contains
+# src/lib/, which the ICRA 2021 notebooks (TRI/SBA/EKF/FTE.ipynb, unchanged since the ICRA code
+# release) import. This image adds src/lib/ from the ICRA 2021 release commit 465c3b4 (2021-04-28)
+# of the same upstream repository, and runs the four notebooks' code cells unmodified on one
+# public AcinoSet trial (default: 2019_03_09/lily/run, frames 70..170, dlc_thresh 0.5, as in the
+# notebooks) using the released DeepLabCut 2D keypoints (no DLC inference or training).
+# It then compares every baseline with the authors' released FTE result (fte.pickle) and with
+# the DLC detections, and prints "[demo] RESULT: PASS|FAIL".
+#
+# Data (not in the image, ~1.3 GB zip, public Dropbox link, no account):
+#   docker/fetch_data.sh <data>        # extracts <data>/2019_03_09/{extrinsic_calib,lily/run}
+#
+# Build (from the repository root):
+#   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/african-robotics-unit__acinoset_icra2021:demo .
+# Run (CPU only; FTE dominates, ~tens of minutes on 3 cores):
+#   docker run --rm --cpus=3 --name osrr_acinoset_icra -v <data>:/acinoset_data:ro -v $PWD/out:/out \
+#       osrr/african-robotics-unit__acinoset_icra2021:demo
+# Other trial / range:  -e TRIAL=2019_03_09/lily/run -e START_FRAME=70 -e END_FRAME=170 -e DLC_THRESH=0.5
+# Skip methods:         -e METHODS="TRI SBA EKF"   (default "TRI SBA EKF FTE")
+# Shell:
+#   docker run --rm -it --name osrr_acinoset_icra osrr/african-robotics-unit__acinoset_icra2021:demo bash
+FROM condaforge/mambaforge:4.12.0-0
+
+SHELL ["/bin/bash", "-c"]
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgl1 libglib2.0-0 libxkbcommon0 libdbus-1-3 libfontconfig1 unzip curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Equivalent of conda_envs/acinoset.yml (python 3.7.9, ICRA 2021), conda-forge only, pinned to 2021/22.
+RUN mamba create -y -n acinoset -c conda-forge --override-channels \
+        python=3.7.12 pip tqdm "ipopt=3.14.*" "numpy=1.21.*" "scipy=1.7.*" "sympy=1.10.*" \
+        "opencv=4.5.*" "pandas=1.3.*" pytables pyopengl "matplotlib=3.5.*" "pyqt=5.12.*" \
+        "pyqtgraph=0.11.0" "pyomo=6.4.*" pyyaml \
+    && /opt/conda/envs/acinoset/bin/pip install --no-cache-dir nptyping==0.3.1 \
+    && conda clean -afy
+
+ENV PATH=/opt/conda/envs/acinoset/bin:$PATH \
+    QT_QPA_PLATFORM=offscreen \
+    MPLBACKEND=Agg \
+    PYTHONUNBUFFERED=1
+
+# src/lib/ of the ICRA 2021 code release (removed from the repository HEAD).
+ARG ICRA_COMMIT=465c3b4ec59d8803d83483de4fa09a1fdc332813
+RUN mkdir -p /opt/acinoset_icra2021 \
+    && curl -fsSL https://github.com/African-Robotics-Unit/AcinoSet/archive/${ICRA_COMMIT}.tar.gz \
+       | tar -xz -C /opt/acinoset_icra2021 --strip-components=1 \
+    && ls /opt/acinoset_icra2021/src/lib
+
+COPY . /AcinoSet
+WORKDIR /AcinoSet
+RUN cp -r /opt/acinoset_icra2021/src/lib /AcinoSet/src/lib \
+    && chmod +x docker/demo/*.sh docker/fetch_data.sh \
+    && cd src && python -c "from lib import misc, utils, app; from lib.calib import triangulate_points_fisheye; print('lib OK')"
+
+CMD ["/AcinoSet/docker/demo/run_demo.sh"]
