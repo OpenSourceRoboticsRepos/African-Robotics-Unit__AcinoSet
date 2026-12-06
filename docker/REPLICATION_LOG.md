@@ -7,20 +7,20 @@ commit: 983e436
 paper: Improving 3D Markerless Pose Estimation of Animals in the Wild using Low-Cost Cameras
 languages: Python, Jupyter Notebook, MATLAB (minor)
 ros: none
-upstream_docker: Dockerfile broken (unpinned continuumio/miniconda3; conda env create fails at pip step: PyQt5-sip 12.13 sdist needs gcc, not in image)
+upstream_docker: "Dockerfile broken (unpinned continuumio/miniconda3; conda env create fails at pip step: PyQt5-sip 12.13 sdist needs gcc, not in image)"
 replication_files: CLAUDE.md, docker/Dockerfile.demo, docker/demo/run_demo.sh, docker/demo/check_result.py
 base_image: condaforge/mambaforge:4.12.0-0
-gpu_required: no
-data: bundled (data/, ~1.1 GB tracked: DLC 2D keypoints h5, SBA camera scene json, authors' traj_results.pickle)
+gpu_required: "no"
+data: "bundled (data/, ~1.1 GB tracked: DLC 2D keypoints h5, SBA camera scene json, authors' traj_results.pickle)"
 demo: src/build.py (unmodified) runs Full Trajectory Estimation (pyomo + IPOPT) on 100 frames x 15 markers x 2 fisheye cameras of the bundled human sequence; check_result.py validates the trajectory vs DLC detections and the authors' bundled result
 run_command: docker build --progress=plain -f docker/Dockerfile.demo -t osrr/african-robotics-unit__acinoset:demo . && docker run --rm --name osrr_acinoset osrr/african-robotics-unit__acinoset:demo
 result: success
-result_detail: FTE solved (29300 vars, IPOPT 651 iters, stopped by authors' 3600 s CPU-time cap after ~21 min wall); positions (100,15,3); median reprojection 52.9 px vs 68.0 px for the authors' bundled result, mean 3D distance to it 6.7 cm; RESULT: PASS
+result_detail: "FTE solved (29300 vars, IPOPT 651 iters, stopped by authors' 3600 s CPU-time cap after ~21 min wall); positions (100,15,3); median reprojection 52.9 px vs 68.0 px for the authors' bundled result, mean 3D distance to it 6.7 cm; RESULT: PASS"
 fixes: replaced unpinned Anaconda-defaults env with conda-forge env pinned to mid-2022 (py3.7.12, ipopt 3.14, pyomo 6.4, numpy 1.21, pandas 1.3, pyqt 5.12 from conda instead of pip); symlinked ipopt to the authors' hard-coded /opt/anaconda3/pkgs/ipopt-3.12.13-hfed70e2_1/bin/ipopt; headless Qt/matplotlib (offscreen, Agg); demo wrapper preserves the bundled reference result before build.py overwrites it
 image_size: 4.39 GB
 build_minutes: ~10
 work_minutes: ~75 (two sessions; first one interrupted)
-date: 2026-12-04
+date: "2026-12-04"
 ---
 
 ## Summary
